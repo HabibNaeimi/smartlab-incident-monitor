@@ -47,10 +47,41 @@ services:
     stop_grace_period: 30s
     restart: unless-stopped
 
+  service-catalog:
+    build:
+      context: .
+      dockerfile: services/service_catalog/Dockerfile
+    environment:
+      SERVICE_NAME: service-catalog
+      INSTANCE_ID: service-catalog-01
+      BASE_URL: http://service-catalog:8081
+      SERVICE_CATALOG_URL: http://service-catalog:8081
+    ports:
+      - "127.0.0.1:8081:8081"
+    volumes:
+      - type: bind
+        source: ./services/service_catalog/config/global.json
+        target: /app/services/service_catalog/config/global.json
+        read_only: true
+        bind:
+          create_host_path: false
+      - service_catalog_data:/var/lib/smartlab/service-catalog
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/health', timeout=2).close()"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+    networks:
+      - smartlab
+    stop_grace_period: 15s
+    restart: unless-stopped
+
 volumes:
   mosquitto_data:
   influxdb_data:
   influxdb_config:
+  service_catalog_data:
 
 networks:
   smartlab:
