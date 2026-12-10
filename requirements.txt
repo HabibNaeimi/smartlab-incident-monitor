@@ -2,3 +2,6 @@
 paho-mqtt==2.1.0
 CherryPy==18.10.0
 pydantic==2.13.4
+Routes==2.5.1
+requests==2.32.5
+semver==3.0.4
