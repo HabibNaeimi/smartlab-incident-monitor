@@ -1,0 +1,11 @@
+**
+!requirements.txt
+!common/
+!common/**
+!services/
+!services/service_catalog/
+!services/service_catalog/**
+!scripts/
+!scripts/f03_smoke.py
+**/__pycache__/
+**/*.pyc

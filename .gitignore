@@ -22,3 +22,6 @@ infra/influxdb/data/
 infra/influxdb/config/
 infra/mosquitto/data/
 infra/mosquitto/log/
+
+# Local application snapshots and diagnostic output
+.runtime/

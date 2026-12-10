@@ -265,7 +265,7 @@ ServiceRecord contains all ServiceRegistration fields plus:
 | --- | --- | --- | --- |
 | `status` | string | Yes | Service status enum; initially `starting`. |
 | `registered_at` | UTC timestamp | Yes | Service Catalog server time on first registration. |
-| `last_seen_at` | UTC timestamp | Yes | Service Catalog server receipt time. |
+| `last_seen_at` | UTC timestamp | Yes | Service Catalog server time on creation or accepted heartbeat/status receipt. Repeating identical registration does not refresh it. |
 | `status_reason` | string or null | Yes | Short non-secret explanation, maximum 300 characters. |
 
 ## Detection and incident models
@@ -563,8 +563,9 @@ Every collection response is an object containing:
 ## Idempotency and correlation
 
 - MQTT uses the payload's stable object/event ID. A QoS 1 redelivery with the same ID and identical content returns or reuses the original processing result; the same ID with different content is rejected and logged as a conflict.
-- Retryable POST requests require `Idempotency-Key`. The key is scoped to provider, endpoint, and caller service ID.
-- Replaying the same key with the same validated body returns the stored response without repeating side effects. Reusing it with a different body returns HTTP 409.
+- Retryable POST requests require `Idempotency-Key` except Service Catalog registration. The key is scoped to provider, endpoint, and caller service ID.
+- For endpoints using that key, replaying the same validated body returns the stored response without repeating side effects. Reusing the key with a different body returns HTTP 409.
+- Service Catalog registration uses `service_id`: identical registration content returns the current record without refreshing liveness; different content returns HTTP 409 `resource_conflict`. It does not store original-response history or return a replay header.
 - `alert_id`, `incident_id`, `recommendation_id`, `action_id`, `command_id`, `command_ack_id`, `operator_action_id`, and `notification_id` remain unchanged throughout one correlated response flow.
 - A normalized observation preserves `source_event_id`; evidence references stable observations/resources rather than embedding unbounded histories.
 

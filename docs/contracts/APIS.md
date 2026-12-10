@@ -24,7 +24,7 @@ This document defines every version 1 application REST endpoint, its CherryPy pr
 | --- | --- | --- | --- |
 | `X-Request-ID` | Request/response | Optional request; required response | Server preserves a valid caller value or generates `req_` plus UUIDv4. It is included in every error body. |
 | `X-Service-ID` | Request | Required for inter-service mutation; optional for reads and `/health` | Identifies the registered calling service. It is a logical audit/allowlist control, not production authentication. |
-| `Idempotency-Key` | Request | Required for POST, incident PATCH, and action PATCH | 8–128 printable characters. For OperatorActionIntent it must equal the body `idempotency_key`. |
+| `Idempotency-Key` | Request | Required for POST except Service Catalog registration; required for incident PATCH and action PATCH | 8–128 printable characters. For OperatorActionIntent it must equal the body `idempotency_key`. Service Catalog registration uses `service_id` and ignores this header. |
 | `Idempotent-Replay` | Response | Present only on a replay | Literal `true` when an earlier result is returned without repeating side effects. |
 
 Version 1 runs on a trusted local Compose network without production authentication/TLS. Mutation providers still validate `X-Service-ID` against a bounded Service Catalog cache and permit only the caller names listed below. Unknown or disallowed registered callers receive HTTP 403. This caller identity is not presented as a security boundary for Internet deployment.
@@ -48,10 +48,11 @@ Time filters named `start` and `end` use an inclusive start and exclusive end ag
 
 ## Idempotent mutation behavior
 
-- The first valid resource-creation POST returns HTTP 201 unless its endpoint explicitly defines action-processing semantics. An identical replay returns the originally stored body with HTTP 200 and `Idempotent-Replay: true`.
-- A registration that refreshes an existing identity returns HTTP 200; a new identity returns HTTP 201.
-- A key is scoped to provider, endpoint, and caller service ID.
-- Reusing a key with a different validated request body returns HTTP 409 `idempotency_conflict`.
+- Except for Service Catalog registration, the first valid resource-creation POST returns HTTP 201 unless its endpoint explicitly defines action-processing semantics. An identical replay returns the originally stored body with HTTP 200 and `Idempotent-Replay: true`.
+- Service Catalog registration creates a new service ID with HTTP 201. The same ID and registration content return the current ServiceRecord with HTTP 200, without refreshing liveness or returning `Idempotent-Replay`. No separate registration replay history is kept.
+- Device Catalog registration retains the endpoint-specific refresh behavior and POST idempotency rules below.
+- Where a key is required, it is scoped to provider, endpoint, and caller service ID.
+- For those endpoints, reusing a key with a different validated request body returns HTTP 409 `idempotency_conflict`.
 - Reusing the same domain ID with different content returns HTTP 409 `resource_conflict` even when the header key differs.
 - Device heartbeat/status PUTs deduplicate `heartbeat_id` or `status_event_id`. Service heartbeat/status PUTs replace the named current record, and an identical retry causes no additional domain side effect.
 - Incident/action PATCH requests use both `Idempotency-Key` and the documented compare/expected-state guard.
@@ -144,10 +145,12 @@ HTTP 200 is returned for `healthy` and `degraded`; HTTP 503 is returned for `sta
 `POST /api/v1/services/register`
 
 - Body: ServiceRegistration.
-- Headers: `Idempotency-Key` required; `X-Service-ID` equals the body's `service_id` for first registration.
-- New record: HTTP 201. Exact refresh of the same `service_id`, `service_name`, and `instance_id`: HTTP 200.
-- A reused `service_id` with a different logical identity returns 409.
-- Service Catalog sets `registered_at`, `last_seen_at`, initial `status: starting`, and `status_reason: null`.
+- Header: `X-Service-ID` must equal the body's `service_id`. `Idempotency-Key` is not required and is ignored if sent by an older caller.
+- A new `service_id` creates a record with HTTP 201. Service Catalog sets `registered_at`, `last_seen_at`, initial `status: starting`, and `status_reason: null`.
+- The same `service_id` and identical ServiceRegistration content return the current ServiceRecord with HTTP 200. This includes the current heartbeat/status state and any server-derived expiry.
+- An identical registration does not change `registered_at`, `last_seen_at`, or stored state. A repeat cannot restore an expired service; a valid heartbeat is needed.
+- A reused `service_id` with any different registration content returns HTTP 409 `resource_conflict`.
+- Registration does not keep original-response history and never returns `Idempotent-Replay`. Other POST/PATCH endpoints retain their documented idempotency behavior.
 
 ### Record service heartbeat/status
 
