@@ -87,7 +87,7 @@ Receivers reject timestamps without a timezone. They may reject an event whose c
 | `cmd` | string | Yes | Canonical command topic for the device. |
 | `ack` | string | Yes | Canonical command-acknowledgment topic for the device. |
 
-Every value must exactly match [`TOPICS.md`](TOPICS.md) for the global site and the record's `device_id`.
+Every value must exactly match [`TOPICS.md`](TOPICS.md) for the global site and the record's `device_id`. Both command-related paths remain present for all devices. Consumers use them only when the device is command-capable and the action is allowed.
 
 ### DeviceRequestedSettings
 
@@ -224,7 +224,7 @@ One NormalizedTelemetry object contains exactly one canonical metric observation
 | `detector_profile_id` | string | Yes | Lowercase snake-case reference. Device Catalog treats it as opaque; Detection must resolve it to a configured profile. |
 | `requested_settings` | DeviceRequestedSettings | Yes | Proposed configuration; Device Catalog validates/resolves it. |
 
-If `command_capable` is false, `allowed_actions` must be empty. If true, it must contain at least one action implemented by the managing Device Connector.
+If `command_capable` is false, `allowed_actions` must be empty. If true, it must contain at least one action implemented by the managing Device Connector. Each listed action uses the same name as its required entry in `capabilities`.
 
 ### DeviceRecord
 

@@ -43,7 +43,7 @@ This ordering is used only for filtering, routing, and escalation. It does not i
 | Status | Meaning |
 | --- | --- |
 | `online` | Heartbeat is current and the device reports normal operation. |
-| `offline` | No usable heartbeat has been observed for twice the configured stale interval, or the device explicitly reports shutdown. |
+| `offline` | No heartbeat has been accepted, the heartbeat age exceeds twice the stale interval, or an explicit shutdown is still current. |
 | `stale` | The last server-observed heartbeat age exceeds `stale_after_s` but does not yet exceed twice that interval. |
 | `degraded` | The device remains reachable but reports reduced capability or invalid operating conditions. |
 | `safe_mode` | A bounded `set_safe_mode` command was applied and the device remains reachable in its restricted mode. |
@@ -51,6 +51,8 @@ This ordering is used only for filtering, routing, and escalation. It does not i
 | `maintenance` | The device is intentionally excluded from normal monitoring by controlled local configuration. |
 
 Device Catalog owns the current device status. Ingestion is the only service that writes observed heartbeat/status updates to Device Catalog. `last_seen_at` is set using Device Catalog server time; sender-provided `observed_at` never replaces it.
+
+The public status projects communication availability over the stored operating mode. At exactly the stale interval the heartbeat is still current. At exactly twice that interval it is still stale. A fresh heartbeat reveals any protected operating mode that was previously masked by communication loss.
 
 Heartbeat processing may restore `offline`, `stale`, or `degraded` to `online`. A heartbeat alone must not clear `safe_mode`, `isolated`, or `maintenance`; clearing those states requires a validated device status event resulting from an authorized/local administrative operation.
 
