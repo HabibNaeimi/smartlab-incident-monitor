@@ -7,8 +7,8 @@ import cherrypy
 from cherrypy.process.plugins import Monitor
 
 from common.config import load_config
-from common.models.catalog import GlobalPlatformConfig, ServiceRegistration
-from common.rest.server import APIError, MAX_BODY_BYTES, error_page
+from common.models.service_catalog import GlobalPlatformConfig, ServiceRegistration
+from common.rest.server import APIError, mount_app
 from services.service_catalog.api import CatalogAPI, VERSION
 from services.service_catalog.store import CatalogStore
 
@@ -27,25 +27,6 @@ def create_app(config_path: Path, snapshot_path: Path) -> CatalogAPI:
     )
     store.register(registration)
     return CatalogAPI(store, config, registration)
-
-
-def mount_app(app: CatalogAPI, host: str, port: int) -> None:
-    cherrypy.config.update({
-        "server.socket_host": host, "server.socket_port": port,
-        "server.max_request_body_size": MAX_BODY_BYTES,
-        "server.socket_timeout": 5,
-        "engine.autoreload.on": False, "log.screen": False,
-    })
-    cherrypy.tree.mount(app, "/", {"/": {
-        "request.dispatch": app.dispatcher(),
-        "tools.json_in.on": True,
-        "tools.json_in.content_type": "application/json",
-        "tools.json_in.force": False,
-        "tools.json_out.on": True,
-        "request.show_tracebacks": False,
-        "error_page.default": error_page,
-        "tools.trailing_slash.on": False,
-    }})
 
 
 def main():

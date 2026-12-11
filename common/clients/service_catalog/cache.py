@@ -39,6 +39,12 @@ class CatalogCache:
             raise CatalogUnavailable("No usable cached catalog value remains") from None
         return deepcopy(entry.value)
 
+    def status_for(self, key):
+        entry = self.entries.get(key)
+        if entry is None or self.clock() - entry.saved_at >= self.max_stale_s:
+            return "unavailable"
+        return "degraded" if key in self.failed_keys else "healthy"
+
     @property
     def status(self):
         for key in self.failed_keys:

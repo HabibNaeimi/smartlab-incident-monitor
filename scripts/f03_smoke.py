@@ -8,7 +8,8 @@ import argparse
 
 from common.clients.service_catalog.client import CatalogClient
 from common.config import load_config
-from common.models.catalog import ServiceHeartbeatRequest, ServiceRegistration, timestamp, utc_now
+from common.models.service_catalog import ServiceHeartbeatRequest, ServiceRegistration
+from common.models.validation import timestamp, utc_now
 
 
 def main():
