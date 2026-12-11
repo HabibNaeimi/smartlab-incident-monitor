@@ -11,7 +11,7 @@ from pathlib import Path
 
 from common.config import load_config
 from common.clients.service_catalog.client import CatalogClient
-from common.models.catalog import ServiceHeartbeatRequest, ServiceRegistration
+from common.models.service_catalog import ServiceHeartbeatRequest, ServiceRegistration
 
 
 def test_process_restart_keeps_registration_and_generates_new_catalog_id(tmp_path):

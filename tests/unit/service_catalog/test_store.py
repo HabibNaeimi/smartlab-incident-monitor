@@ -3,7 +3,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 
-from common.models.catalog import ServiceHeartbeatRequest, ServiceStatusRequest, timestamp
+from common.models.service_catalog import ServiceHeartbeatRequest, ServiceStatusRequest
+from common.models.validation import timestamp
 from common.rest.server import APIError
 from services.service_catalog.store import CatalogStore
 

@@ -5,7 +5,7 @@ from uuid import uuid4
 
 import pytest
 
-from common.models.catalog import GlobalPlatformConfig, ServiceRegistration
+from common.models.service_catalog import GlobalPlatformConfig, ServiceRegistration
 from services.service_catalog.store import CatalogStore
 
 

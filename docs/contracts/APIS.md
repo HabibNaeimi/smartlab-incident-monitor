@@ -179,21 +179,23 @@ HTTP 200 is returned for `healthy` and `degraded`; HTTP 503 is returned for `sta
 `POST /api/v1/devices/register`
 
 - Body: DeviceRegistration.
-- Caller: a registered `device-connector` instance named by `managed_by_service_id`.
+- Caller: a registered `device-connector` process whose `X-Service-ID` equals `managed_by_service_id`. A process may register devices while its service status is `starting`.
 - Device Catalog generates or validates canonical topics, validates action values and detector-profile reference syntax, and returns DeviceRecord. Detection—not Device Catalog—validates that the referenced profile definition exists.
-- New device: HTTP 201. Exact idempotent refresh/update: HTTP 200.
-- Reusing `device_id` for a different `device_type` or managing service returns HTTP 409.
-- A configuration change increments `config_version`; a pure identical refresh does not.
+- A new device returns HTTP 201 with `status: offline` and `last_seen_at: null`. A new key for the same device applies a valid update or returns the current record with HTTP 200. An exact replay with the same key returns the original response with HTTP 200 and `Idempotent-Replay: true`, including after Device Catalog restarts.
+- Reusing `device_id` for a different `device_type` or managing deployment returns HTTP 409. A new process of the same managing deployment (the same `device-connector` name and bootstrap `instance_id`) may take over only after a live Service Catalog lookup confirms that the old process is stopping, unavailable, or absent. A simultaneous competing process or any other deployment receives HTTP 409.
+- A configuration change, including an updated managing process ID, increments `config_version`. An identical refresh preserves it. Device registration preserves `registered_at`, accepted observations, and their server receipt time.
 
 ### Record heartbeat and device status
 
 `PUT /api/v1/devices/<device_id>/heartbeat` accepts Heartbeat from Ingestion only. The path/body IDs must match. Device Catalog sets `last_seen_at` from server receipt time and applies the device-state rules in [`STATES_AND_ACTIONS.md`](STATES_AND_ACTIONS.md).
 
-`PUT /api/v1/devices/<device_id>/status` accepts DeviceStatusUpdate from Ingestion only. The path/body IDs must match. Device Catalog changes status without replacing sender `observed_at` with server time.
+`PUT /api/v1/devices/<device_id>/status` accepts DeviceStatusUpdate from Ingestion only. The path/body IDs must match. Device Catalog stores producer `observed_at` and leaves `last_seen_at` at the last accepted heartbeat receipt.
+
+An already accepted event ID or an older observation returns the current DeviceRecord with HTTP 200 without changing liveness or writing a second snapshot. An observation with the same producer time has no effect, except that a heartbeat with a higher supplied sequence can follow another heartbeat at that time. The explicit shutdown report takes precedence over any heartbeat observed at or before that report. A supplied heartbeat `connector_instance_id` must match the managing deployment. Unknown devices return HTTP 404. Registered callers with service status `starting`, `healthy`, or `degraded` may use their assigned mutation endpoints.
 
 ### Query devices and configuration
 
-`GET /api/v1/devices` accepts `device_type`, `status`, `zone`, `managed_by_service_id`, `command_capable`, `limit`, and `offset`. The obsolete query name `type` is rejected.
+`GET /api/v1/devices` accepts `device_type`, `status`, `zone`, `managed_by_service_id`, `command_capable`, `limit`, and `offset`. `command_capable` accepts the lowercase query values `true` and `false`. The obsolete query name `type` is rejected.
 
 `GET /api/v1/devices/<device_id>` returns DeviceRecord or 404.
 

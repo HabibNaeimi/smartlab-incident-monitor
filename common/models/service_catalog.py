@@ -3,24 +3,16 @@
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import Field, field_validator, model_validator
 
 from common.models.validation import (
     CAPABILITY_PATTERN, INSTANCE_ID_PATTERN, SERVICE_NAME_PATTERN,
-    timestamp, utc_now, validate_timestamp, validate_url, validate_uuid_id, validate_version,
+    ContractModel, StrictModel, validate_timestamp, validate_url, validate_uuid_id, validate_version,
 )
 
 
 ServiceStatus = Literal["starting", "healthy", "degraded", "unavailable", "stopping"]
 DependencyStatus = Literal["healthy", "degraded", "unavailable"]
-
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid", strict=True)
-
-
-class ContractModel(StrictModel):
-    schema_version: int = Field(ge=1, le=1)
 
 
 class ServiceRegistration(ContractModel):

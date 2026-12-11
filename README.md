@@ -6,35 +6,14 @@ The intended system combines simulated IoT devices, MQTT event exchange, histori
 
 ## Current Status
 
-The project is in its foundation phase. The repository currently contains:
+| Feature | Repository implementation |
+| --- | --- |
+| F01 | Shared configuration loader, bootstrap validation, and scoped secrets. |
+| F02 | Mosquitto and InfluxDB with named volumes and Compose health checks. |
+| F03 | CherryPy Service Catalog with registration, discovery, global configuration, and service heartbeats. |
+| F04 | CherryPy Device Catalog with logical device registration, configuration, permissions metadata, and observed state. |
 
-* an initial shared Paho MQTT client helper;
-* MQTT topic-construction utilities;
-* Docker Compose definitions for Mosquitto 2 and InfluxDB 2, with named volumes and health checks;
-* an authored Mosquitto configuration;
-* a validated shared bootstrap/configuration loader with scoped secrets;
-* automated configuration tests and a manual import smoke check;
-* an incomplete Device Catalog scaffold;
-* a manual MQTT reconnection diagnostic;
-* local environment and development dependency templates.
-
-The following are **not yet implemented as working services**:
-
-* Service Catalog;
-* Device Catalog API;
-* multi-device simulator and Device Connector;
-* Ingestion and TimeSeriesDB adaptor;
-* historical/statistical Detection Service;
-* Operations Store;
-* Agentic AI Investigation Service;
-* Response Manager;
-* dashboard;
-* Telegram bot;
-* service integration and end-to-end tests.
-
-F01 is code verified with 198 passing configuration tests. F02 provides the
-infrastructure configuration and runbook below; live Docker checks must pass in
-WSL before F02 is recorded as complete.
+F05 adds the first live Device Connector publisher. F06 adds Ingestion and historical telemetry APIs. Later stages cover detection, response, operator awareness, and the bounded investigator.
 
 ## Mandatory Architecture
 
@@ -96,12 +75,10 @@ secret ownership, startup identity, and a broker-free smoke check.
 Run from the repository root, using the project environment:
 
 ```bash
-python -m pytest -q tests/unit/common/config
+python -m pytest -q
 ```
 
-F01 verification: **198 tests passed**, including the existing 112-test baseline.
-Shared imports were smoke-checked manually. Live infrastructure verification is
-described below; application-service integration belongs to later features.
+The suite includes configuration and catalog model, persistence, real HTTP, and executable restart tests.
 
 ## Local Infrastructure: F02
 
@@ -123,7 +100,7 @@ using the same project name and repository directory for this stack.
 The configuration bind mount has `create_host_path: false`: a missing authored
 file produces an error instead of silently creating a directory at that path.
 
-Host access is limited to `127.0.0.1:1883` for MQTT and `127.0.0.1:8086` for
+Host access is limited to `127.0.0.1:18883` for MQTT and `127.0.0.1:8086` for
 InfluxDB. Application containers on the bridge use `mosquitto:1883` and
 `http://influxdb:8086`. Anonymous, unencrypted MQTT is intended for this trusted
 local demo. The existing major-version image tags are retained; this change is
@@ -185,7 +162,7 @@ docker compose up -d --wait --wait-timeout 120
 docker compose ps
 ```
 
-Both services should show `healthy`. Running means the container process exists;
+All four services should show `healthy`. Running means the container process exists;
 healthy means its protocol check succeeded. Mosquitto's check publishes an empty
 QoS 1 message and waits for its acknowledgment. InfluxDB's check calls its HTTP
 health endpoint through `influx ping`. Compose waits at most 120 seconds for
@@ -279,15 +256,30 @@ database's existing credentials.
 
 F02 completion requires successful Compose validation, healthy services, setup
 and bucket checks, MQTT delivery, an InfluxDB write/query, and the same data
-after `down`/`up` without deleting volumes. The prepared configuration is checked
-offline; these live Docker outcomes must be recorded from WSL. Existing Python
-configuration tests should remain at 198 passed. The next feature is F03,
-the first CherryPy Service Catalog.
+after `down`/`up` without deleting volumes. Run the infrastructure checks on the WSL Docker deployment when verifying changes to the full stack.
 
 References: [Compose readiness](https://docs.docker.com/reference/cli/docker/compose/up/),
 [Docker volumes](https://docs.docker.com/engine/storage/volumes/),
 [InfluxDB health](https://docs.influxdata.com/influxdb/v2/reference/cli/influx/ping/),
 and [MQTT subscriber options](https://mosquitto.org/man/mosquitto_sub-1.html).
+
+## Catalogs
+
+| Catalog | Local health | Guide |
+| --- | --- | --- |
+| Service Catalog | `http://127.0.0.1:8081/health` | [Service Catalog](services/service_catalog/README.md) |
+| Device Catalog | `http://127.0.0.1:8082/health` | [Device Catalog](services/device_catalog/README.md) |
+
+Build both catalog images and start the stack before running their smoke checks.
+
+```bash
+docker compose build service-catalog device-catalog
+docker compose up -d --wait --wait-timeout 120
+docker compose exec -T service-catalog python -m scripts.f03_smoke
+docker compose exec -T device-catalog python -m scripts.f04_smoke
+```
+
+F04 smoke fixtures use their own logical IDs and remain in the Device Catalog snapshot. See the Device Catalog guide for their registration and heartbeat workflow.
 
 ## Repository Policy
 

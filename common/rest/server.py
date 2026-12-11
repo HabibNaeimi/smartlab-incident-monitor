@@ -7,12 +7,21 @@ from urllib.parse import parse_qs
 from uuid import uuid4
 
 import cherrypy
-from pydantic import ValidationError
+from pydantic import Field, ValidationError
 
-from common.models.validation import validate_uuid_id
+from common.models.validation import StrictModel, validate_uuid_id
 
 
 MAX_BODY_BYTES = 64 * 1024
+
+
+class NoQuery(StrictModel):
+    """An endpoint that accepts no query parameters."""
+
+
+class PaginationQuery(StrictModel):
+    limit: int = Field(default=100, ge=1, le=500)
+    offset: int = Field(default=0, ge=0)
 
 
 class APIError(Exception):
@@ -97,3 +106,22 @@ def read_query(model):
         return model.model_validate(query)
     except ValidationError:
         raise APIError(400, "invalid_query", "Query does not match the contract") from None
+
+
+def mount_app(app, host: str, port: int) -> None:
+    cherrypy.config.update({
+        "server.socket_host": host, "server.socket_port": port,
+        "server.max_request_body_size": MAX_BODY_BYTES,
+        "server.socket_timeout": 5,
+        "engine.autoreload.on": False, "log.screen": False,
+    })
+    cherrypy.tree.mount(app, "/", {"/": {
+        "request.dispatch": app.dispatcher(),
+        "tools.json_in.on": True,
+        "tools.json_in.content_type": "application/json",
+        "tools.json_in.force": False,
+        "tools.json_out.on": True,
+        "request.show_tracebacks": False,
+        "error_page.default": error_page,
+        "tools.trailing_slash.on": False,
+    }})

@@ -13,7 +13,7 @@ after the heartbeat returns the current healthy record.
 | Next file | What to read |
 | --- | --- |
 | `services/service_catalog/api.py` | The route table and the named handler for that operation. |
-| `common/models/catalog.py` | Its request fields and explicit validation methods. |
+| `common/models/service_catalog.py` | Its request fields and explicit validation methods. |
 | `common/models/validation.py` | Small UUID, URL, UTC timestamp and version checks. |
 | `services/service_catalog/store.py` | Identity checks, state changes, liveness and persistence. |
 | `common/clients/service_catalog/client.py` | The caller's HTTP request and response validation. |

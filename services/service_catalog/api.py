@@ -3,28 +3,19 @@
 import cherrypy
 from pydantic import Field
 
-from common.models.catalog import (
+from common.models.service_catalog import (
     GlobalPlatformConfig, HealthResponse, ServiceHeartbeatRequest,
-    ServiceRegistration, ServiceStatus, ServiceStatusRequest, StrictModel,
+    ServiceRegistration, ServiceStatus, ServiceStatusRequest,
 )
 from common.models.validation import (
     CAPABILITY_PATTERN, SERVICE_NAME_PATTERN, timestamp,
     validate_service_name, validate_uuid_id,
 )
-from common.rest.server import APIError, json_endpoint, read_json, read_query
+from common.rest.server import APIError, NoQuery, PaginationQuery, json_endpoint, read_json, read_query
 from services.service_catalog.store import CatalogStore
 
 
 VERSION = "0.1.0"
-
-
-class NoQuery(StrictModel):
-    """An endpoint that accepts no query parameters."""
-
-
-class PaginationQuery(StrictModel):
-    limit: int = Field(default=100, ge=1, le=500)
-    offset: int = Field(default=0, ge=0)
 
 
 class ServicesQuery(PaginationQuery):

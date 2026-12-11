@@ -4,6 +4,7 @@ import re
 from datetime import datetime, timezone
 from uuid import UUID
 
+from pydantic import BaseModel, ConfigDict, Field
 from semver import Version
 
 from common.config import get_url
@@ -12,6 +13,20 @@ from common.config import get_url
 SERVICE_NAME_PATTERN = r"^[a-z0-9]+(?:-[a-z0-9]+)*$"
 INSTANCE_ID_PATTERN = r"^[a-z0-9](?:[a-z0-9_-]*[a-z0-9])?$"
 CAPABILITY_PATTERN = r"^[a-z][a-z0-9]*(?:_[a-z0-9]+)*$"
+
+
+class StrictModel(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+
+class ContractModel(StrictModel):
+    schema_version: int = Field(ge=1, le=1)
+
+
+def validate_idempotency_key(value: str) -> str:
+    if not re.fullmatch(r"[ -~]{8,128}", value):
+        raise ValueError("Invalid idempotency key")
+    return value
 
 
 def validate_uuid_id(value: str, prefix: str) -> str:

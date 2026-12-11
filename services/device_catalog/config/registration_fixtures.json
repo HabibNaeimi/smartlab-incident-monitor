@@ -1,0 +1,66 @@
+[
+  {
+    "schema_version": 1,
+    "device_id": "temp-lab-a-01",
+    "display_name": "Lab A temperature sensor",
+    "device_type": "temperature_sensor",
+    "capabilities": ["temperature_measurement"],
+    "command_capable": false,
+    "allowed_actions": [],
+    "detector_profile_id": "lab_temperature",
+    "requested_settings": {
+      "zone": "lab-a",
+      "telemetry_interval_s": 5,
+      "heartbeat_policy": {"expected_interval_s": 5, "stale_after_s": 10},
+      "metrics": [{"metric": "temperature_c", "unit": "celsius", "value_type": "number", "required": true}]
+    }
+  },
+  {
+    "schema_version": 1,
+    "device_id": "occupancy-lab-a-01",
+    "display_name": "Lab A occupancy sensor",
+    "device_type": "occupancy_sensor",
+    "capabilities": ["occupancy_measurement"],
+    "command_capable": false,
+    "allowed_actions": [],
+    "detector_profile_id": "lab_occupancy",
+    "requested_settings": {
+      "zone": "lab-a",
+      "telemetry_interval_s": 10,
+      "heartbeat_policy": {"expected_interval_s": 10, "stale_after_s": 25},
+      "metrics": [{"metric": "occupancy_count", "unit": "people", "value_type": "number", "required": true}]
+    }
+  },
+  {
+    "schema_version": 1,
+    "device_id": "power-lab-b-01",
+    "display_name": "Lab B smart plug",
+    "device_type": "smart_plug",
+    "capabilities": ["power_measurement", "increase_monitoring", "set_safe_mode"],
+    "command_capable": true,
+    "allowed_actions": ["increase_monitoring", "set_safe_mode"],
+    "detector_profile_id": "lab_power",
+    "requested_settings": {
+      "zone": "lab-b",
+      "telemetry_interval_s": 5,
+      "heartbeat_policy": {"expected_interval_s": 5, "stale_after_s": 15},
+      "metrics": [{"metric": "power_w", "unit": "watts", "value_type": "number", "required": true}]
+    }
+  },
+  {
+    "schema_version": 1,
+    "device_id": "broker-probe-01",
+    "display_name": "Broker rate probe",
+    "device_type": "broker_probe",
+    "capabilities": ["message_rate_measurement"],
+    "command_capable": false,
+    "allowed_actions": [],
+    "detector_profile_id": "broker_message_rate",
+    "requested_settings": {
+      "zone": "infra",
+      "telemetry_interval_s": 10,
+      "heartbeat_policy": {"expected_interval_s": 10, "stale_after_s": 30},
+      "metrics": [{"metric": "message_rate", "unit": "messages_per_second", "value_type": "number", "required": true}]
+    }
+  }
+]

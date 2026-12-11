@@ -4,19 +4,14 @@ import time
 from threading import Lock
 from urllib.parse import quote
 
-import requests
-from pydantic import ValidationError
-
 from common.clients.service_catalog.cache import CatalogCache, CatalogUnavailable
 from common.config import AppConfig
-from common.models.catalog import (
+from common.models.service_catalog import (
     GlobalPlatformConfig, ServiceCollection, ServiceHeartbeatRequest,
     ServiceRecord, ServiceRegistration, ServiceStatusRequest,
 )
-from common.models.validation import validate_service_name
-
-
-MAX_RESPONSE_BYTES = 1024 * 1024
+from common.models.validation import validate_service_name, validate_uuid_id
+from common.rest.client import HTTPStatusError, TransportError, request_json, validate_timeout
 
 
 class CatalogRequestError(RuntimeError):
@@ -27,37 +22,23 @@ class CatalogRequestError(RuntimeError):
 
 class CatalogClient:
     def __init__(self, settings: AppConfig, *, timeout_s=2, clock=time.monotonic):
-        if not 0 < timeout_s <= 10:
-            raise ValueError("timeout_s must be greater than 0 and at most 10")
         self.settings = settings
-        self.timeout_s = timeout_s
+        self.timeout_s = validate_timeout(timeout_s)
         self.cache = CatalogCache(clock)
         self._lock = Lock()
 
     def _request(self, method, path, model, body=None):
-        headers = {"Accept": "application/json", "X-Service-ID": self.settings.service_id}
-        data = body.model_dump() if body is not None else None
-        url = self.settings.bootstrap.service_catalog_url + path
         try:
-            with requests.request(method, url, headers=headers, json=data,
-                                  timeout=self.timeout_s, allow_redirects=False, stream=True) as response:
-                if response.status_code >= 500:
-                    raise CatalogUnavailable("Service Catalog is unavailable")
-                if response.status_code not in {200, 201}:
-                    raise CatalogRequestError(response.status_code)
-                content_type = response.headers.get("Content-Type", "").split(";")[0].strip()
-                if content_type != "application/json":
-                    raise CatalogUnavailable("Service Catalog returned invalid content")
-                chunks = []
-                size = 0
-                for chunk in response.iter_content(chunk_size=8192):
-                    size += len(chunk)
-                    if size > MAX_RESPONSE_BYTES:
-                        raise CatalogUnavailable("Service Catalog response is too large")
-                    chunks.append(chunk)
-                return model.model_validate_json(b"".join(chunks))
-        except (requests.RequestException, ValidationError):
-            raise CatalogUnavailable("Service Catalog request failed or returned invalid data") from None
+            return request_json(
+                method, self.settings.bootstrap.service_catalog_url + path, model,
+                service_id=self.settings.service_id, timeout_s=self.timeout_s, body=body,
+            )
+        except HTTPStatusError as error:
+            if error.status >= 500:
+                raise CatalogUnavailable("Service Catalog is unavailable") from None
+            raise CatalogRequestError(error.status) from None
+        except TransportError as error:
+            raise CatalogUnavailable(f"Service Catalog {error}") from None
 
     def _check_identity(self, record):
         bootstrap = self.settings.bootstrap
@@ -108,6 +89,41 @@ class CatalogClient:
             self.cache.ttl_s = config.discovery_cache.ttl_s
             self.cache.max_stale_s = config.discovery_cache.max_stale_s
             return config
+
+    def get_service(self, service_id: str, *, live=False) -> ServiceRecord:
+        """Resolve a registered process. Ownership transfers require a live result."""
+        validate_uuid_id(service_id, "svc")
+        key = "process:" + service_id
+        path = "/api/v1/services/" + service_id
+        with self._lock:
+            if not live:
+                cached = self.cache.fresh(key)
+                if cached is not None:
+                    return cached
+            try:
+                record = self._request("GET", path, ServiceRecord)
+                if record.service_id != service_id:
+                    raise CatalogUnavailable("Service Catalog returned a different process identity")
+            except CatalogRequestError as error:
+                if error.status == 404:
+                    self.cache.entries.pop(key, None)
+                    self.cache.failed_keys.discard(key)
+                raise
+            except CatalogUnavailable:
+                if live:
+                    raise
+                return self.cache.fallback(key)
+            self.cache.remember(key, record)
+            return record
+
+    def service_lookup_status(self, service_id: str):
+        with self._lock:
+            return self.cache.status_for("process:" + service_id)
+
+    @property
+    def configuration_status(self):
+        with self._lock:
+            return self.cache.status_for("global")
 
     def discover(self, service_name: str) -> list[ServiceRecord]:
         validate_service_name(service_name)

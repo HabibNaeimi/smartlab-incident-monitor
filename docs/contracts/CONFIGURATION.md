@@ -170,7 +170,7 @@ Except for Service Catalog's self-bootstrap, every service starts in this order:
 7. Construct network clients and subscribe to the exact MQTT topics owned by the service.
 8. Begin service heartbeats and report readiness.
 
-Service Catalog loads its tracked bootstrap JSON and last valid atomic snapshot, exposes `/health`, and then accepts registrations. Device Catalog loads its tracked initial device JSON and last valid atomic snapshot before accepting registrations. Snapshot files are implementation persistence owned by their respective catalog and are never shared as files with callers.
+Service Catalog loads its tracked bootstrap JSON and last valid atomic snapshot, exposes `/health`, and then accepts registrations. Device Catalog validates its last atomic snapshot before accepting registrations. A fresh snapshot starts empty. The tracked device fixtures are submitted by a registered Connector identity during the smoke test, so every logical device has an accountable managing deployment. Snapshot files are implementation persistence owned by their respective catalog and are never shared as files with callers.
 
 ## Cache and outage behavior
 

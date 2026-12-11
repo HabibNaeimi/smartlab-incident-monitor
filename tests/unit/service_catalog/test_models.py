@@ -3,7 +3,7 @@ import copy
 import pytest
 from pydantic import ValidationError
 
-from common.models.catalog import (
+from common.models.service_catalog import (
     GlobalPlatformConfig, ServiceHeartbeatRequest, ServiceRegistration, ServiceStatusRequest,
 )
 

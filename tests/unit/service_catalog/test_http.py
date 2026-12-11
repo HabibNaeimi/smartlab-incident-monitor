@@ -8,7 +8,7 @@ import cherrypy
 import pytest
 
 from common.config import load_config
-from common.models.catalog import HealthResponse, ServiceHeartbeatRequest
+from common.models.service_catalog import HealthResponse, ServiceHeartbeatRequest
 from services.service_catalog.api import CatalogAPI
 from services.service_catalog.main import mount_app
 from services.service_catalog.store import CatalogStore
@@ -19,7 +19,7 @@ def live_catalog(tmp_path_factory):
     from datetime import datetime, timedelta, timezone
     from pathlib import Path
     from uuid import uuid4
-    from common.models.catalog import GlobalPlatformConfig, ServiceRegistration
+    from common.models.service_catalog import GlobalPlatformConfig, ServiceRegistration
 
     class Clock:
         now = datetime(2026, 11, 21, tzinfo=timezone.utc)
@@ -267,10 +267,10 @@ def test_http_client_transport_limits(live_catalog, monkeypatch, failure):
             patch.setattr(app, "config", SimpleNamespace(model_dump=slow_response))
         else:
             patch.setattr(
-                "common.clients.service_catalog.client.MAX_RESPONSE_BYTES",
+                "common.rest.client.MAX_RESPONSE_BYTES",
                 32,
             )
-            from common.models.catalog import GlobalPlatformConfig
+            from common.models.service_catalog import GlobalPlatformConfig
             with pytest.raises(CatalogUnavailable, match="too large"):
                 client._request("GET", "/api/v1/config/global", GlobalPlatformConfig)
         with pytest.raises(CatalogUnavailable):

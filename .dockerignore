@@ -5,7 +5,10 @@
 !services/
 !services/service_catalog/
 !services/service_catalog/**
+!services/device_catalog/
+!services/device_catalog/**
 !scripts/
 !scripts/f03_smoke.py
+!scripts/f04_smoke.py
 **/__pycache__/
 **/*.pyc

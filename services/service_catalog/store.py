@@ -10,10 +10,10 @@ from threading import Lock
 
 from pydantic import Field
 
-from common.models.catalog import (
-    ServiceHeartbeatRequest, ServiceRecord, ServiceRegistration, ServiceStatusRequest, StrictModel,
+from common.models.service_catalog import (
+    ServiceHeartbeatRequest, ServiceRecord, ServiceRegistration, ServiceStatusRequest,
 )
-from common.models.validation import timestamp, utc_now
+from common.models.validation import StrictModel, timestamp, utc_now
 from common.rest.server import APIError
 
 @dataclass
